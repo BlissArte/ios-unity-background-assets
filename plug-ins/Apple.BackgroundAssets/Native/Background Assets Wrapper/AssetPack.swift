@@ -74,7 +74,7 @@ public func baw_assetpack_version(_ cAssetPack: baw_assetpack) -> UInt16 {
 
 @c @implementation
 public func baw_assetpack_lang(_ cAssetPack: baw_assetpack) -> baw_lang {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		return baw_lang()
 	}
 	return baw_lang(AssetPack(cAssetPack)?.language)

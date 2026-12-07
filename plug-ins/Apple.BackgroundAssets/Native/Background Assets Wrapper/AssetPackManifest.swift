@@ -36,7 +36,7 @@ extension baw_assetpackmanifest {
 
 @c
 @implementation public func baw_assetpackmanifest_deinit(_ cManifest: baw_assetpackmanifest) {
-	if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+	if osVersionIsAtLeast(27) {
 		cManifest.opaque?
 			.assumingMemoryBound(to: AssetPackManifest.self)
 			.deinitialize(count: 1)
@@ -60,7 +60,7 @@ extension baw_assetpackmanifest {
 	guard let cID else {
 		return baw_assetpack()
 	}
-	if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+	if osVersionIsAtLeast(27) {
 		return AssetPackManifest(cManifest)?
 			.assetPack(
 				withID: String(cString: cID)
@@ -87,7 +87,7 @@ public func baw_assetpackmanifest_assetpackv(
 	logger.log(level: .fault, "C manifest: \(String(describing: cManifest))")
 	logger.log(level: .fault, "C manifest opaque: \(String(describing: cManifest.opaque))")
 	logger.log(level: .fault, "Count pointer: \(String(describing: countPointer))")
-	if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+	if osVersionIsAtLeast(27) {
 		guard let manifest = AssetPackManifest(cManifest) else {
 			return nil
 		}
@@ -117,7 +117,7 @@ public func baw_assetpackmanifest_assetpackv(
 	_ cManifest: baw_assetpackmanifest,
 	_ countPointer: UnsafeMutablePointer<Int>?
 ) -> UnsafeMutablePointer<baw_assetpack>? {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *), let manifest = AssetPackManifest(cManifest) else {
+	guard osVersionIsAtLeast(27), let manifest = AssetPackManifest(cManifest) else {
 		return nil
 	}
 	let buffer = UnsafeMutableBufferPointer<baw_assetpack>.allocate(capacity: manifest.localizedAssetPacks.count)
@@ -131,7 +131,7 @@ public func baw_assetpackmanifest_assetpackv(
 	_ cLanguage: baw_lang,
 	_ countPointer: UnsafeMutablePointer<Int>?
 ) -> UnsafeMutablePointer<baw_assetpack>? {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *), let manifest = AssetPackManifest(cManifest), let language = Locale.Language(cLanguage) else {
+	guard osVersionIsAtLeast(27), let manifest = AssetPackManifest(cManifest), let language = Locale.Language(cLanguage) else {
 		return nil
 	}
 	let assetPacks = manifest.localizedAssetPacks(for: language)
@@ -149,7 +149,7 @@ public func baw_assetpackmanifest_assetpackv(
 
 @c
 @implementation public func baw_assetpackmanifest_lang_primary(_ cManifest: baw_assetpackmanifest) -> baw_lang {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *), let manifest = AssetPackManifest(cManifest) else {
+	guard osVersionIsAtLeast(27), let manifest = AssetPackManifest(cManifest) else {
 		return baw_lang()
 	}
 	return baw_lang(manifest.primaryLanguage)
@@ -157,7 +157,7 @@ public func baw_assetpackmanifest_assetpackv(
 
 @c
 @implementation public func baw_assetpackmanifest_lang_resolved(_ cManifest: baw_assetpackmanifest) -> baw_lang {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *), let manifest = AssetPackManifest(cManifest) else {
+	guard osVersionIsAtLeast(27), let manifest = AssetPackManifest(cManifest) else {
 		return baw_lang()
 	}
 	return baw_lang(manifest.resolvedLanguage)
@@ -168,7 +168,7 @@ public func baw_assetpackmanifest_assetpackv(
 	_ cManifest: baw_assetpackmanifest,
 	_ countPointer: UnsafeMutablePointer<Int>?
 ) -> UnsafeMutablePointer<baw_lang>? {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *), let manifest = AssetPackManifest(cManifest) else {
+	guard osVersionIsAtLeast(27), let manifest = AssetPackManifest(cManifest) else {
 		return nil
 	}
 	let buffer = UnsafeMutableBufferPointer<baw_lang>.allocate(capacity: manifest.availableLanguages.count)

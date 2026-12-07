@@ -115,7 +115,7 @@ public func baw_assetpackmanager_manifest(
 			return
 		}
 		do {
-			if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
+			if osVersionIsAtLeast(27) {
 				let cManifest: baw_assetpackmanifest
 				do {
 					cManifest = baw_assetpackmanifest(try await AssetPackManager.shared.manifest)
@@ -177,7 +177,7 @@ public func baw_assetpackmanager_assetpack_status(
 			return
 		}
 		do {
-			let status = if #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) {
+			let status = if osVersionIsAtLeast(26, 4) {
 				try await AssetPackManager.shared.status(relativeTo: assetPack)
 			} else {
 				try await AssetPackManager.shared.status(ofAssetPackWithID: assetPack.id)
@@ -203,7 +203,7 @@ public func baw_assetpackmanager_assetpack_status_local(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (UInt8, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *), let cID else {
+	guard osVersionIsAtLeast(26, 4), let cID else {
 		completionHandler?(0, contextPointer)
 		return
 	}
@@ -221,7 +221,7 @@ public func baw_assetpackmanager_assetpack_status_local(
 
 @c @implementation
 public func baw_assetpackmanager_assetpack_local(_ cID: UnsafePointer<CChar>?) -> CBool {
-	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *), let cID else {
+	guard osVersionIsAtLeast(26, 4), let cID else {
 		return false
 	}
 	return AssetPackManager.shared.assetPackIsAvailableLocally(
@@ -242,7 +242,7 @@ public func baw_assetpackmanager_assetpack_local_ensure(
 	nonisolated(unsafe) let contextPointer = contextPointer
 	Task {
 		do {
-			if #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) {
+			if osVersionIsAtLeast(26, 4) {
 				try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack)
 			} else {
 				try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack)
@@ -260,7 +260,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_update(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) else {
+	guard osVersionIsAtLeast(26, 4) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -286,7 +286,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_updatev(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -375,7 +375,7 @@ public func baw_assetpackmanager_assetpack_remove(
 
 @c @implementation
 public func baw_assetpackmanager_lang_resolved() -> baw_lang {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		return baw_lang()
 	}
 	return baw_lang(AssetPackManager.shared.resolvedLanguage)
@@ -383,7 +383,7 @@ public func baw_assetpackmanager_lang_resolved() -> baw_lang {
 
 @c @implementation
 public func baw_assetpackmanager_lang_resolved_set(_ cLanguage: baw_lang) {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		return
 	}
 	AssetPackManager.shared.resolvedLanguage = Locale.Language(cLanguage)
@@ -394,7 +394,7 @@ public func baw_assetpackmanager_lang_local(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (Int, UnsafePointer<baw_lang>?, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		completionHandler?(0, nil, contextPointer)
 		return
 	}
@@ -415,7 +415,7 @@ public func baw_assetpackmanager_lang_reconcile(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -456,7 +456,7 @@ public func baw_assetpackmanager_open_lang(
 	_ cLanguage: baw_lang,
 	_ cError: UnsafeMutablePointer<baw_err>?
 ) -> CInt {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		cError?.pointee = .operationUnavailable
 		return -1
 	}
@@ -500,7 +500,7 @@ public func baw_assetpackmanager_url_lang(
 	_ cLanguage: baw_lang,
 	_ cError: UnsafeMutablePointer<baw_err>?
 ) -> UnsafeMutablePointer<CChar>? {
-	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
+	guard osVersionIsAtLeast(27) else {
 		cError?.pointee = .operationUnavailable
 		return nil
 	}

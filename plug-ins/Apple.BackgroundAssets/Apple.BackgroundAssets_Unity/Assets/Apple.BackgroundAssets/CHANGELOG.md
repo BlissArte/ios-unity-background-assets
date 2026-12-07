@@ -1,6 +1,11 @@
 # CHANGELOG
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-blissarte.4] - 2026-12-07
+- BlissArte patch: with Swift availability checking off, every `#available` check in the wrapper compiled to true, so
+  iOS 26.0 to 26.x called iOS 27 APIs (`AssetPackManager.manifest`) and crashed. The wrapper now checks the running OS
+  version with `ProcessInfo` instead.
+
 ## [1.0.0-blissarte.3] - 2026-12-07
 - BlissArte patch: the iOS wrapper framework itself builds for iOS 15.0 and links BackgroundAssets.framework and
   libswiftSynchronization weakly (with Swift availability checking off), so it loads below iOS 26. The app-level weak
