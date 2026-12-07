@@ -586,7 +586,6 @@
 					"-Xlinker",
 					"-weak-lswiftSynchronization",
 				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-availability-checking";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
@@ -619,7 +618,6 @@
 					"-Xlinker",
 					"-weak-lswiftSynchronization",
 				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-availability-checking";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",

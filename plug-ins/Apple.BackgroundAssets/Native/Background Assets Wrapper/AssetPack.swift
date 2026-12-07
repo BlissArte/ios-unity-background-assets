@@ -8,6 +8,7 @@
 
 import BackgroundAssets
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension baw_assetpack {
 	
 	init(_ assetPack: AssetPack) {
@@ -25,6 +26,7 @@ extension baw_assetpack {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension AssetPack {
 	
 	init?(_ cAssetPack: baw_assetpack) {
@@ -36,21 +38,25 @@ extension AssetPack {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_deinit(_ cAssetPack: baw_assetpack) {
 	cAssetPack.deinitialize()
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_is_nonnull(_ cAssetPack: baw_assetpack) -> CBool {
 	return cAssetPack.impl != nil
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_id(_ cAssetPack: baw_assetpack) -> UnsafeMutablePointer<CChar>? {
 	return AssetPack(cAssetPack)?.id.cStringCopy
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_id_deinit(_ cID: UnsafeMutablePointer<CChar>?) {
 	guard let cID else {
@@ -62,24 +68,28 @@ public func baw_assetpack_id_deinit(_ cID: UnsafeMutablePointer<CChar>?) {
 		.deallocate()
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_downloadsize(_ cAssetPack: baw_assetpack) -> Int {
 	return AssetPack(cAssetPack)?.downloadSize ?? 0
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_version(_ cAssetPack: baw_assetpack) -> UInt16 {
 	return (AssetPack(cAssetPack)?.version).map(UInt16.init(_:)) ?? 0
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_lang(_ cAssetPack: baw_assetpack) -> baw_lang {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		return baw_lang()
 	}
 	return baw_lang(AssetPack(cAssetPack)?.language)
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpack_userinfo(
 	_ cAssetPack: baw_assetpack,

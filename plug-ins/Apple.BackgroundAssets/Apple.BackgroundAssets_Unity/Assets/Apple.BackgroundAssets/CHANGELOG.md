@@ -1,6 +1,16 @@
 # CHANGELOG
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-blissarte.5] - 2026-12-07
+- BlissArte patch: Swift availability checking is back on. Every wrapper declaration that uses Background Assets is
+  marked available from iOS, macOS, tvOS and visionOS 26.0, so the compiler rejects an unguarded call and each
+  `#available` check runs at runtime. This replaces blissarte.4's `ProcessInfo` checks.
+- BlissArte patch: `AssetPackManager.UnavailableReason` runs a preflight in the wrapper,
+  `baw_assetpackmanager_unavailable_reason`, that never touches Background Assets: OS 26 or later, `BAAppGroupID` in
+  Info.plist, the app group entitlement, and a downloader extension. While it reports a reason, every public
+  `AssetPackManager` member throws `InvalidOperationException` instead of reaching Background Assets, which stops the app
+  with a fatal error when the app isn't set up for it.
+
 ## [1.0.0-blissarte.4] - 2026-12-07
 - BlissArte patch: with Swift availability checking off, every `#available` check in the wrapper compiled to true, so
   iOS 26.0 to 26.x called iOS 27 APIs (`AssetPackManager.manifest`) and crashed. The wrapper now checks the running OS

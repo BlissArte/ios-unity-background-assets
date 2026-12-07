@@ -8,6 +8,7 @@
 
 private import Foundation
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension baw_err {
 	
 	static var missing: Self {
@@ -34,6 +35,7 @@ extension baw_err {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_err_deinit(_ cError: baw_err) {
 	if !cError._static, let cDescription = cError.description.str {

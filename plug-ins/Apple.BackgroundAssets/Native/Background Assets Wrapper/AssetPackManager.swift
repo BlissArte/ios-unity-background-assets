@@ -10,6 +10,7 @@ private import BackgroundAssets
 private import Synchronization
 private import System
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 fileprivate final class DownloadStatusUpdatesObserver: Sendable {
 	
 	struct ContextPointerWrapper: Sendable {
@@ -88,6 +89,7 @@ fileprivate final class DownloadStatusUpdatesObserver: Sendable {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_downloadstatusupdates(
 	_ cID: UnsafePointer<CChar>?,
@@ -104,6 +106,7 @@ public func baw_assetpackmanager_downloadstatusupdates(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_manifest(
 	_ contextPointer: UnsafeMutableRawPointer?,
@@ -115,7 +118,7 @@ public func baw_assetpackmanager_manifest(
 			return
 		}
 		do {
-			if osVersionIsAtLeast(27) {
+			if #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) {
 				let cManifest: baw_assetpackmanifest
 				do {
 					cManifest = baw_assetpackmanifest(try await AssetPackManager.shared.manifest)
@@ -157,6 +160,7 @@ public func baw_assetpackmanager_manifest(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_status(
 	_ cAssetPack: baw_assetpack,
@@ -177,7 +181,7 @@ public func baw_assetpackmanager_assetpack_status(
 			return
 		}
 		do {
-			let status = if osVersionIsAtLeast(26, 4) {
+			let status = if #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) {
 				try await AssetPackManager.shared.status(relativeTo: assetPack)
 			} else {
 				try await AssetPackManager.shared.status(ofAssetPackWithID: assetPack.id)
@@ -197,13 +201,14 @@ public func baw_assetpackmanager_assetpack_status(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_status_local(
 	_ cID: UnsafePointer<CChar>?,
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (UInt8, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard osVersionIsAtLeast(26, 4), let cID else {
+	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *), let cID else {
 		completionHandler?(0, contextPointer)
 		return
 	}
@@ -219,9 +224,10 @@ public func baw_assetpackmanager_assetpack_status_local(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_local(_ cID: UnsafePointer<CChar>?) -> CBool {
-	guard osVersionIsAtLeast(26, 4), let cID else {
+	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *), let cID else {
 		return false
 	}
 	return AssetPackManager.shared.assetPackIsAvailableLocally(
@@ -229,6 +235,7 @@ public func baw_assetpackmanager_assetpack_local(_ cID: UnsafePointer<CChar>?) -
 	)
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_local_ensure(
 	_ cAssetPack: baw_assetpack,
@@ -242,7 +249,7 @@ public func baw_assetpackmanager_assetpack_local_ensure(
 	nonisolated(unsafe) let contextPointer = contextPointer
 	Task {
 		do {
-			if osVersionIsAtLeast(26, 4) {
+			if #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) {
 				try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack)
 			} else {
 				try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack)
@@ -253,6 +260,7 @@ public func baw_assetpackmanager_assetpack_local_ensure(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_local_ensure_update(
 	_ cAssetPack: baw_assetpack,
@@ -260,7 +268,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_update(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard osVersionIsAtLeast(26, 4) else {
+	guard #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -278,6 +286,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_update(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_local_ensure_updatev(
 	_ cAssetPacksCount: Int,
@@ -286,7 +295,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_updatev(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -305,6 +314,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_updatev(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_update(
 	_ contextPointer: UnsafeMutableRawPointer?,
@@ -352,6 +362,7 @@ public func baw_assetpackmanager_assetpack_update(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_assetpack_remove(
 	_ cID: UnsafePointer<CChar>?,
@@ -373,28 +384,31 @@ public func baw_assetpackmanager_assetpack_remove(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_lang_resolved() -> baw_lang {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		return baw_lang()
 	}
 	return baw_lang(AssetPackManager.shared.resolvedLanguage)
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_lang_resolved_set(_ cLanguage: baw_lang) {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		return
 	}
 	AssetPackManager.shared.resolvedLanguage = Locale.Language(cLanguage)
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_lang_local(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (Int, UnsafePointer<baw_lang>?, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		completionHandler?(0, nil, contextPointer)
 		return
 	}
@@ -410,12 +424,13 @@ public func baw_assetpackmanager_lang_local(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_lang_reconcile(
 	_ contextPointer: UnsafeMutableRawPointer?,
 	_ completionHandler: (@convention(c) (baw_err, baw_res_kind, UnsafeMutableRawPointer?) -> Void)?
 ) {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		completionHandler?(.operationUnavailable, baw_res_kind_failure, contextPointer)
 		return
 	}
@@ -429,6 +444,7 @@ public func baw_assetpackmanager_lang_reconcile(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_open(
 	_ cPath: UnsafePointer<CChar>?,
@@ -450,13 +466,14 @@ public func baw_assetpackmanager_open(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_open_lang(
 	_ cPath: UnsafePointer<CChar>?,
 	_ cLanguage: baw_lang,
 	_ cError: UnsafeMutablePointer<baw_err>?
 ) -> CInt {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		cError?.pointee = .operationUnavailable
 		return -1
 	}
@@ -475,6 +492,7 @@ public func baw_assetpackmanager_open_lang(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_url(
 	_ cPath: UnsafePointer<CChar>?,
@@ -494,13 +512,14 @@ public func baw_assetpackmanager_url(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_url_lang(
 	_ cPath: UnsafePointer<CChar>?,
 	_ cLanguage: baw_lang,
 	_ cError: UnsafeMutablePointer<baw_err>?
 ) -> UnsafeMutablePointer<CChar>? {
-	guard osVersionIsAtLeast(27) else {
+	guard #available(iOS 27, macOS 27, tvOS 27, visionOS 27, *) else {
 		cError?.pointee = .operationUnavailable
 		return nil
 	}
@@ -519,6 +538,7 @@ public func baw_assetpackmanager_url_lang(
 	}
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_assetpackmanager_url_deinit(_ cURL: UnsafeMutablePointer<CChar>?) {
 	guard let cURL else {
@@ -528,4 +548,49 @@ public func baw_assetpackmanager_url_deinit(_ cURL: UnsafeMutablePointer<CChar>?
 	cURL
 		.deinitialize(count: count)
 		.deallocate()
+}
+
+// BlissArte patch: Background Assets stops the app with a fatal error, which can't be caught, when the app isn't set
+// up for it. This checks what it validates without touching AssetPackManager, so callers can refuse instead. Not
+// marked iOS 26: it is the check that runs first on every OS.
+@c @implementation
+public func baw_assetpackmanager_unavailable_reason() -> UnsafeMutablePointer<CChar>? {
+	guard #available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *) else {
+		return "Background Assets needs iOS 26, macOS 26, tvOS 26 or visionOS 26 or later.".cStringCopy
+	}
+	guard let groupID = Bundle.main.object(forInfoDictionaryKey: "BAAppGroupID") as? String, !groupID.isEmpty else {
+		return "The app's Info.plist has no BAAppGroupID.".cStringCopy
+	}
+	guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) != nil else {
+		return "The app isn't entitled to its app group \(groupID).".cStringCopy
+	}
+	guard hasDownloaderExtension() else {
+		return "The app has no Background Assets downloader extension.".cStringCopy
+	}
+	return nil
+}
+
+@c @implementation
+public func baw_assetpackmanager_unavailable_reason_deinit(_ cReason: UnsafeMutablePointer<CChar>?) {
+	guard let cReason else {
+		return
+	}
+	let count = strlen(cReason) + 1
+	cReason
+		.deinitialize(count: count)
+		.deallocate()
+}
+
+private func hasDownloaderExtension() -> Bool {
+	let directories = [Bundle.main.builtInPlugInsURL, Bundle.main.bundleURL.appendingPathComponent("Extensions")].compactMap { $0 }
+	for directory in directories {
+		let extensions = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+		for url in extensions where url.pathExtension == "appex" {
+			let attributes = Bundle(url: url)?.object(forInfoDictionaryKey: "EXAppExtensionAttributes") as? [String: Any]
+			if attributes?["EXExtensionPointIdentifier"] as? String == "com.apple.background-asset-downloader-extension" {
+				return true
+			}
+		}
+	}
+	return false
 }

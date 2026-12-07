@@ -73,3 +73,9 @@ char *baw_assetpackmanager_url(const char *path, struct baw_err *err);
 char *baw_assetpackmanager_url_lang(const char *path, struct baw_lang lang, struct baw_err *err);
 
 void baw_assetpackmanager_url_deinit(char *url);
+
+// BlissArte patch: why Background Assets can't run in this process, or NULL when it can. Free a non-NULL result
+// with baw_assetpackmanager_unavailable_reason_deinit.
+char *baw_assetpackmanager_unavailable_reason(void);
+
+void baw_assetpackmanager_unavailable_reason_deinit(char *reason);

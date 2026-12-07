@@ -7,7 +7,6 @@
 //
 
 private import Darwin
-private import Foundation
 
 extension String {
 	
@@ -19,8 +18,3 @@ extension String {
 	
 }
 
-// BlissArte patch: the wrapper builds with Swift availability checking off so that it loads below iOS 26, which also
-// turns every #available condition into true. This checks the running OS version for real.
-func osVersionIsAtLeast(_ major: Int, _ minor: Int = 0) -> Bool {
-	ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
-}

@@ -507,6 +507,49 @@ namespace Apple.BackgroundAssets {
 		
 		[DllImport(InteropUtility.DllName)]
 		static extern void baw_assetpackmanager_url_deinit(IntPtr url);
+
+		// BlissArte patch: Background Assets stops the app with a fatal error, which can't be caught, when the app isn't
+		// set up for it. Every public method checks the wrapper's preflight first and throws instead.
+		[DllImport(InteropUtility.DllName)]
+		static extern IntPtr baw_assetpackmanager_unavailable_reason();
+
+		[DllImport(InteropUtility.DllName)]
+		static extern void baw_assetpackmanager_unavailable_reason_deinit(IntPtr reason);
+
+		static bool unavailableReasonChecked;
+
+		static string? unavailableReason;
+
+		/// <summary>Why Background Assets can't run in this app, or null when it can. Every other member throws while this is set.</summary>
+		public static string? UnavailableReason {
+			get {
+				if (!unavailableReasonChecked) {
+					unavailableReason = ReadUnavailableReason();
+					unavailableReasonChecked = true;
+				}
+				return unavailableReason;
+			}
+		}
+
+		static string? ReadUnavailableReason() {
+			try {
+				IntPtr reason = baw_assetpackmanager_unavailable_reason();
+				if (reason == IntPtr.Zero) {
+					return null;
+				}
+				string text = Marshal.PtrToStringUTF8(reason);
+				baw_assetpackmanager_unavailable_reason_deinit(reason);
+				return text;
+			} catch (Exception exception) when (exception is DllNotFoundException || exception is EntryPointNotFoundException) {
+				return "The Background Assets wrapper library isn't loaded: " + exception.Message;
+			}
+		}
+
+		static void ThrowIfUnavailable() {
+			if (UnavailableReason is string reason) {
+				throw new InvalidOperationException("Background Assets is unavailable: " + reason);
+			}
+		}
 		
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		delegate void FDownloadStatusUpdates(baw_assetpackmanager_downloadstatusupdate downloadstatusupdate, IntPtr ctx);
@@ -538,6 +581,7 @@ namespace Apple.BackgroundAssets {
 		/// <summary>Returns an asynchronous sequence of download-status updates for all asset packs.</summary>
 		/// <returns>An asynchronous sequence of download-status updates.</returns>
 		public static async IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync() {
+			ThrowIfUnavailable();
 			DownloadStatusUpdatesContext context = new DownloadStatusUpdatesContext(null);
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -564,6 +608,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPackId">The asset pack’s ID.</param>
 		/// <returns>An asynchronous sequence of download-status updates.</returns>
 		public static async IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync(string assetPackId) {
+			ThrowIfUnavailable();
 			DownloadStatusUpdatesContext context = new DownloadStatusUpdatesContext(assetPackId);
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -624,6 +669,7 @@ namespace Apple.BackgroundAssets {
 		/// <summary>Returns the manifest of asset packs that are available to download.</summary>
 		/// <returns>A task that yields the manifest.</returns>
 		public static async Task<AssetPackManifest> GetManifestAsync() {
+			ThrowIfUnavailable();
 			ManifestContext context = ManifestContext.Create();
 			int contextSize = Marshal.SizeOf<ManifestContext>();
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -666,6 +712,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPack">The asset pack.</param>
 		/// <returns>A task that yields the status object.</returns>
 		public static async Task<AssetPack.Status> GetAssetPackStatusAsync(AssetPack assetPack) {
+			ThrowIfUnavailable();
 			AssetPackStatusContext context = AssetPackStatusContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -707,6 +754,7 @@ namespace Apple.BackgroundAssets {
 		/// A task that yields the status object.
 		/// </returns>
 		public static async Task<AssetPack.Status> GetLocalAssetPackStatusAsync(string id) {
+			ThrowIfUnavailable();
 			LocalAssetPackStatusContext context = LocalAssetPackStatusContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -730,6 +778,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPackId">The asset pack’s ID.</param>
 		/// <returns>Whether the asset pack is available locally.</returns>
 		public static bool AssetPackIsAvailableLocally(string id) {
+			ThrowIfUnavailable();
 			return baw_assetpackmanager_assetpack_local(id);
 		}
 		
@@ -741,6 +790,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPack">The asset pack the local availability of which to ensure.</param>
 		/// <returns>A task that yields when the asset pack is available locally</returns>
 		public static async Task EnsureLocalAvailabilityOfAssetPackAsync(AssetPack assetPack) {
+			ThrowIfUnavailable();
 			EnsureLocalAvailabilityContext context = EnsureLocalAvailabilityContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -763,6 +813,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="shouldUpdate">Whether to require that the latest version be available locally. When true is passed to this parameter, the method will wait for the update (if there indeed is one available) to be downloaded before returning. When false is passed, the method won’t check for updates and won’t attempt to download any.</param>
 		/// <returns>A task that yields when the asset pack is available locally.</returns>
 		public static async Task EnsureLocalAvailabilityOfAssetPackAsync(AssetPack assetPack, bool shouldUpdate) {
+			ThrowIfUnavailable();
 			EnsureLocalAvailabilityContext context = EnsureLocalAvailabilityContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -785,6 +836,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="shouldUpdate"Whether to require that the respective latest versions be available locally. When true is passed to this parameter, the method will wait for the updates (if there indeed are any available) to be downloaded before returning. When false is passed, the method won’t check for updates and won’t attempt to download any.</param>
 		/// <returns>A task that yields when the asset packs are available locally.</returns>
 		public static async void EnsureLocalAvailabilityOfAssetPacksAsync(AssetPack[] assetPacks, bool shouldUpdate) {
+			ThrowIfUnavailable();
 			EnsureLocalAvailabilityContext context = EnsureLocalAvailabilityContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -820,6 +872,7 @@ namespace Apple.BackgroundAssets {
 		/// </summary>
 		/// <returns>A task the yields a 2-tuple with the set of IDs of asset packs that are being updated and the set of IDs of asset packs that were removed as a result of the check for updates. Neither updates nor removals that weren’t triggered by the check for updates are taken into account.</returns>
 		public static async Task<(string[] UpdatingIds, string[] RemovedIds)> CheckForUpdatesAsync() {
+			ThrowIfUnavailable();
 			CheckForUpdatesContext context = CheckForUpdatesContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -860,6 +913,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPackId">The asset pack’s ID.</param>
 		/// <returns>A task the yields when the asset pack is removed.</returns>
 		public static async Task RemoveAssetPackAsync(string id) {
+			ThrowIfUnavailable();
 			RemoveAssetPackContext context = RemoveAssetPackContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -894,6 +948,7 @@ namespace Apple.BackgroundAssets {
 		/// </summary>
 		/// <returns>The resolved language.</returns>
 		public static Language GetResolvedLanguage() {
+			ThrowIfUnavailable();
 			return new Language(baw_assetpackmanager_lang_resolved());
 		}
 		
@@ -904,12 +959,14 @@ namespace Apple.BackgroundAssets {
 		/// </summary>
 		/// <param name="language">The language to set.</param>
 		public static void SetResolvedLanguage(Language? language) {
+			ThrowIfUnavailable();
 			baw_assetpackmanager_lang_resolved_set(language?.CLanguage ?? new Language.baw_lang());
 		}
 		
 		/// <summary>Returns the languages asset packs that are localized for which are available locally.</summary>
 		/// <returns>A task that yields the locally available languages.</returns>
 		public static async Task<Language[]> GetLocallyAvailableLanguagesAsync() {
+			ThrowIfUnavailable();
 			LocallyAvailableLanguagesContext context = LocallyAvailableLanguagesContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -942,6 +999,7 @@ namespace Apple.BackgroundAssets {
 		/// </summary>
 		/// <returns>A task that yields when the reconciliation operation finishes.</returns>
 		public static async Task ReconcilePreferredLanguages() {
+			ThrowIfUnavailable();
 			ReconcilePreferredLanguagesContext context = ReconcilePreferredLanguagesContext.Create();
 			int contextSize = Marshal.SizeOf(context);
 			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
@@ -977,6 +1035,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="assetPackId">The ID of the asset pack in which to search for the file. If you pass null, then all downloaded asset packs are searched.</param>
 		/// <returns>A handle for the opened file.</returns>
 		public static SafeFileHandle OpenFile(string path, string? assetPackId) {
+			ThrowIfUnavailable();
 			Error.baw_err cError;
 			int fileDescriptor = baw_assetpackmanager_open(path, assetPackId, out cError);
 			if (fileDescriptor < 0) {
@@ -998,6 +1057,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="language">The language in asset packs that are localized for which to search.</param>
 		/// <returns>A handle for the opened file.</returns>
 		public static SafeFileHandle OpenLocalizedFile(string path, Language language) {
+			ThrowIfUnavailable();
 			Error.baw_err cError;
 			int fileDescriptor = baw_assetpackmanager_open_lang(path, language.CLanguage, out cError);
 			if (fileDescriptor < 0) {
@@ -1020,6 +1080,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="path">The relative path.</param>
 		/// <returns>The URI to the item.</returns>
 		public static Uri GetUriForFile(string path) {
+			ThrowIfUnavailable();
 			Error.baw_err cError;
 			IntPtr cUrl = baw_assetpackmanager_url(path, out cError);
 			if (cUrl == null) {
@@ -1049,6 +1110,7 @@ namespace Apple.BackgroundAssets {
 		/// <param name="language">The language in asset packs that are localized for which to search.</param>
 		/// <returns>The URIF to the item.</returns>
 		public static Uri GetUriForLocalizedFile(string path, Language language) {
+			ThrowIfUnavailable();
 			Error.baw_err cError;
 			IntPtr cUrl = baw_assetpackmanager_url_lang(path, language.CLanguage, out cError);
 			if (cUrl == null) {

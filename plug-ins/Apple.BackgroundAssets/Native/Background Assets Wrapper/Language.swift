@@ -8,6 +8,7 @@
 
 import Foundation
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension baw_lang {
 	
 	init(_ language: Locale.Language?) {
@@ -29,6 +30,7 @@ extension baw_lang {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension Locale.Language {
 	
 	init?(_ cLanguage: baw_lang) {
@@ -40,6 +42,7 @@ extension Locale.Language {
 	
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_init(_ cID: UnsafePointer<CChar>?) -> baw_lang {
 	return baw_lang(
@@ -51,26 +54,31 @@ public func baw_lang_init(_ cID: UnsafePointer<CChar>?) -> baw_lang {
 	)
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_deinit(_ cLanguage: baw_lang) {
 	cLanguage.deinitialize()
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_is_nonnull(_ cLanguage: baw_lang) -> CBool {
 	return cLanguage.impl != nil
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_id_min(_ cLanguage: baw_lang) -> UnsafeMutablePointer<CChar>? {
 	return Locale.Language(cLanguage)?.minimalIdentifier.cStringCopy
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_id_max(_ cLanguage: baw_lang) -> UnsafeMutablePointer<CChar>? {
 	return Locale.Language(cLanguage)?.maximalIdentifier.cStringCopy
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_id_deinit(_ cID: UnsafeMutablePointer<CChar>?) {
 	guard let cID else {
@@ -82,6 +90,7 @@ public func baw_lang_id_deinit(_ cID: UnsafeMutablePointer<CChar>?) {
 		.deallocate()
 }
 
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
 @c @implementation
 public func baw_lang_equivalent(_ firstCLanguage: baw_lang, _ secondCLanguage: baw_lang) -> CBool {
 	guard let firstLanguage = Locale.Language(firstCLanguage), let secondLanguage = Locale.Language(secondCLanguage) else {

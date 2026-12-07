@@ -2,7 +2,7 @@
 	"name": "com.apple.unityplugin.backgroundassets",
 	"displayName": "Apple.BackgroundAssets",
 	"description": "Distribute asset packs of additional downloadable content on the App Store or from your own server.",
-	"version": "1.0.0-blissarte.4",
+	"version": "1.0.0-blissarte.5",
 	"unity": "2022.3",
 	"dependencies": {
 		"com.apple.unityplugin.core": "3.3.0"
