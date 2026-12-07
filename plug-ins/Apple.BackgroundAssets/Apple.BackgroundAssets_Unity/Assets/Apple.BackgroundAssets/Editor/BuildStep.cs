@@ -58,6 +58,12 @@ namespace Apple.BackgroundAssets {
 				}
 			}
 			
+			// BlissArte patch: the Downloader extension uses iOS 26 APIs, so it never targets lower than 26.0, whatever the app's minimum.
+			private static string DownloaderDeploymentTarget(string appTarget) {
+				const string minimum = "26.0";
+				return System.Version.TryParse(appTarget, out var app) && app >= new System.Version(minimum) ? appTarget : minimum;
+			}
+
 			public override void OnProcessFrameworks(AppleBuildProfile appleBuildProfile, BuildTarget buildTarget, string generatedProjectPath, PBXProject pbxProject) {
 				// Background Assets requires that an app include a downloader extension that handles background asset downloads. The following code automatically creates and configures a downloader-extension target in the generated Xcode project.
 				string mainTargetGuid =
@@ -90,7 +96,7 @@ namespace Apple.BackgroundAssets {
 					pbxProject.AddBuildProperty(downloaderTargetGuid, "SWIFT_VERSION", "6.0");
 					switch (buildTarget) {
 					case BuildTarget.iOS:
-						pbxProject.AddBuildProperty(downloaderTargetGuid, "IPHONEOS_DEPLOYMENT_TARGET", PlayerSettings.iOS.targetOSVersionString);
+						pbxProject.AddBuildProperty(downloaderTargetGuid, "IPHONEOS_DEPLOYMENT_TARGET", DownloaderDeploymentTarget(PlayerSettings.iOS.targetOSVersionString));
 						break;
 					case BuildTarget.StandaloneOSX:
 						pbxProject.AddBuildProperty(downloaderTargetGuid, "MACOSX_DEPLOYMENT_TARGET", PlayerSettings.macOS.targetOSVersion);
@@ -130,7 +136,15 @@ struct BackgroundDownloadHandler: ManagedDownloaderExtension { }
 					string downloaderProductGuid = pbxProject.FindFileGuidByProjectPath("Products/Downloader.appex");
 					pbxProject.AddFileToBuildSection(mainTargetGuid, embedExtensionKitExtensionsBuildPhaseGuid, downloaderProductGuid);
 					AppleNativeLibraryUtility.ProcessWrapperLibrary(this.DisplayName, buildTarget, generatedProjectPath, pbxProject);
-					AppleNativeLibraryUtility.AddPlatformFrameworkDependency("BackgroundAssets.framework", false, buildTarget, pbxProject);
+					AppleNativeLibraryUtility.AddPlatformFrameworkDependency("BackgroundAssets.framework", true, buildTarget, pbxProject);
+					// BlissArte patch: the wrapper needs iOS 26 APIs and Synchronization (iOS 18). Linking both weakly lets an app
+					// whose minimum is lower launch on older iOS, as long as it calls the plug-in only on iOS 26 or later.
+					if (buildTarget == BuildTarget.iOS) {
+						foreach (string linkedTargetGuid in new[] { mainTargetGuid, pbxProject.GetUnityFrameworkTargetGuid() }) {
+							pbxProject.AddBuildProperty(linkedTargetGuid, "OTHER_LDFLAGS", "-weak_framework BackgroundAssets");
+							pbxProject.AddBuildProperty(linkedTargetGuid, "OTHER_LDFLAGS", "-Xlinker -weak-lswiftSynchronization");
+						}
+					}
 				} else {
 					string[] downloaderInfoPlistPaths = pbxProject.GetBuildPropertyForAnyConfig(downloaderTargetGuid, "INFOPLIST_FILE").Split(' ');
 					foreach (string downloaderInfoPlistPath in downloaderInfoPlistPaths) {
@@ -144,7 +158,7 @@ struct BackgroundDownloadHandler: ManagedDownloaderExtension { }
 					pbxProject.SetBuildProperty(downloaderTargetGuid, "PRODUCT_BUNDLE_IDENTIFIER", this.DownloaderExtensionBundleId);
 					switch (buildTarget) {
 					case BuildTarget.iOS:
-						pbxProject.SetBuildProperty(downloaderTargetGuid, "IPHONEOS_DEPLOYMENT_TARGET", PlayerSettings.iOS.targetOSVersionString);
+						pbxProject.SetBuildProperty(downloaderTargetGuid, "IPHONEOS_DEPLOYMENT_TARGET", DownloaderDeploymentTarget(PlayerSettings.iOS.targetOSVersionString));
 						break;
 					case BuildTarget.StandaloneOSX:
 						pbxProject.SetBuildProperty(downloaderTargetGuid, "MACOSX_DEPLOYMENT_TARGET", PlayerSettings.macOS.targetOSVersion);
