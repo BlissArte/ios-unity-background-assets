@@ -1,6 +1,10 @@
 # CHANGELOG
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-blissarte.2] - 2026-12-07
+- BlissArte patch: the build step compiles only for Apple build targets, like GameKit's, so a project whose active
+  build target is Android compiles.
+
 ## [1.0.0-blissarte.1] - 2026-12-06
 - BlissArte patch: `BackgroundAssets.framework` and `libswiftSynchronization` are linked weakly, and the Downloader
   extension targets at least iOS 26.0, so an app with a lower minimum launches on older iOS. Call the plug-in only on

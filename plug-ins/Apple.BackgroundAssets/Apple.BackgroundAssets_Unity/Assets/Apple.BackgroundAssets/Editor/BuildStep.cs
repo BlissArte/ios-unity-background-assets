@@ -1,3 +1,5 @@
+// BlissArte patch: Apple.Core defines AppleBuildProfile and AppleBuildStep only for Apple build targets, as GameKit guards its build step.
+#if (UNITY_EDITOR_OSX && (UNITY_IOS || UNITY_TVOS || UNITY_STANDALONE_OSX || UNITY_VISIONOS))
 using Apple.Core;
 using System.IO;
 using UnityEditor;
@@ -216,3 +218,5 @@ struct BackgroundDownloadHandler: ManagedDownloaderExtension { }
 		}
 	
 }
+
+#endif
