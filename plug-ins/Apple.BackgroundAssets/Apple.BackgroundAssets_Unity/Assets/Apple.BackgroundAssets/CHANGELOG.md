@@ -1,6 +1,11 @@
 # CHANGELOG
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-blissarte.3] - 2026-12-07
+- BlissArte patch: the iOS wrapper framework itself builds for iOS 15.0 and links BackgroundAssets.framework and
+  libswiftSynchronization weakly (with Swift availability checking off), so it loads below iOS 26. The app-level weak
+  linking alone left the embedded wrapper requiring both at launch.
+
 ## [1.0.0-blissarte.2] - 2026-12-07
 - BlissArte patch: the build step compiles only for Apple build targets, like GameKit's, so a project whose active
   build target is Android compiles.
