@@ -1,6 +1,18 @@
 # CHANGELOG
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-blissarte.6] - 2026-12-08
+- BlissArte patch: `EnsureLocalAvailabilityOfAssetPackAsync` (both overloads), `RemoveAssetPackAsync` and
+  `ReconcilePreferredLanguagesAsync` complete when the operation succeeds. The wrapper called their completion handlers
+  only on failure, so each task waited forever after a successful download or removal (apple/unityplugins#137, open).
+  The multi-pack ensure had the same defect and is fixed the same way.
+- BlissArte patch: `DownloadStatusUpdatesAsync` no longer stalls. The callback wrote the whole context back after the
+  reader had replaced its semaphore, which could restore a stale one, so later updates woke nothing; updates now go
+  through a queue whose semaphore never changes. Enumeration honours its cancellation token, and ending it unregisters
+  the native handler (new `baw_assetpackmanager_downloadstatusupdates_end`) and frees the context, which leaked before.
+- BlissArte patch: per-pack status handlers run when an all-packs handler is also registered; operator precedence had
+  skipped them.
+
 ## [1.0.0-blissarte.5] - 2026-12-07
 - BlissArte patch: Swift availability checking is back on. Every wrapper declaration that uses Background Assets is
   marked available from iOS, macOS, tvOS and visionOS 26.0, so the compiler rejects an unguarded call and each

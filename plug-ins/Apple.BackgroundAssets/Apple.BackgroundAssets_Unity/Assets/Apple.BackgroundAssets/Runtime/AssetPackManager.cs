@@ -1,6 +1,7 @@
 using AOT;
 using Microsoft.Win32.SafeHandles;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -167,14 +168,14 @@ namespace Apple.BackgroundAssets {
 			
 		}
 		
+		// The callback queues every update and releases the semaphore once per update, so the reader sees each one in order.
+		// The fields are written once, before the callback is registered; an earlier version reset the semaphore per update
+		// and wrote the whole context back from the callback, which could restore a stale semaphore and stall the sequence.
 		[StructLayout(LayoutKind.Sequential)]
 		struct DownloadStatusUpdatesContext {
 			
 			[MarshalAs(UnmanagedType.IUnknown)]
-			object LockObject;
-			
-			[MarshalAs(UnmanagedType.IUnknown)]
-			object? StatusUpdate;
+			object Updates;
 			
 			[MarshalAs(UnmanagedType.IUnknown)]
 			object Semaphore;
@@ -183,30 +184,17 @@ namespace Apple.BackgroundAssets {
 			object? AssetPackId;
 			
 			internal DownloadStatusUpdatesContext(string? assetPackId) {
-				this.LockObject = new object();
-				this.StatusUpdate = null;
+				this.Updates = new ConcurrentQueue<DownloadStatusUpdate>();
 				this.Semaphore = new SemaphoreSlim(0);
 				this.AssetPackId = assetPackId;
 			}
 			
-			internal object GetLockObject() {
-				return this.LockObject;
-			}
-			
-			internal DownloadStatusUpdate? GetStatusUpdate() {
-				return (DownloadStatusUpdate?) this.StatusUpdate;
-			}
-			
-			internal void SetStatusUpdate(DownloadStatusUpdate statusUpdate) {
-				this.StatusUpdate = statusUpdate;
+			internal ConcurrentQueue<DownloadStatusUpdate> GetUpdates() {
+				return (ConcurrentQueue<DownloadStatusUpdate>) this.Updates;
 			}
 			
 			internal SemaphoreSlim GetSemaphore() {
 				return (SemaphoreSlim) this.Semaphore;
-			}
-			
-			internal void ResetSemaphore() {
-				this.Semaphore = new SemaphoreSlim(0);
 			}
 			
 			internal string? GetAssetPackId() {
@@ -454,6 +442,9 @@ namespace Apple.BackgroundAssets {
 		static extern void baw_assetpackmanager_downloadstatusupdates(string? id, IntPtr ctx, FDownloadStatusUpdates cb);
 		
 		[DllImport(InteropUtility.DllName)]
+		static extern void baw_assetpackmanager_downloadstatusupdates_end(IntPtr ctx);
+		
+		[DllImport(InteropUtility.DllName)]
 		static extern void baw_assetpackmanager_manifest(IntPtr ctx, FManifest cb);
 		
 		[DllImport(InteropUtility.DllName)]
@@ -580,24 +571,9 @@ namespace Apple.BackgroundAssets {
 		
 		/// <summary>Returns an asynchronous sequence of download-status updates for all asset packs.</summary>
 		/// <returns>An asynchronous sequence of download-status updates.</returns>
-		public static async IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync() {
+		public static IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync() {
 			ThrowIfUnavailable();
-			DownloadStatusUpdatesContext context = new DownloadStatusUpdatesContext(null);
-			int contextSize = Marshal.SizeOf(context);
-			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
-			Marshal.StructureToPtr(context, contextPointer, false);
-			baw_assetpackmanager_downloadstatusupdates(null, contextPointer, DownloadStatusUpdatesCallback);
-			while (true) {
-				await context.GetSemaphore().WaitAsync();
-				lock (context.GetLockObject()) {
-					context = Marshal.PtrToStructure<DownloadStatusUpdatesContext>(contextPointer);
-					if (context.GetStatusUpdate() is DownloadStatusUpdate statusUpdate) {
-						yield return statusUpdate;
-					}
-					context.ResetSemaphore();
-					Marshal.StructureToPtr(context, contextPointer, true);
-				}
-			}
+			return StatusUpdatesAsync(null);
 		}
 		
 		/// <summary>
@@ -607,30 +583,33 @@ namespace Apple.BackgroundAssets {
 		/// </summary>
 		/// <param name="assetPackId">The asset pack’s ID.</param>
 		/// <returns>An asynchronous sequence of download-status updates.</returns>
-		public static async IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync(string assetPackId) {
+		public static IAsyncEnumerable<DownloadStatusUpdate> DownloadStatusUpdatesAsync(string assetPackId) {
 			ThrowIfUnavailable();
+			return StatusUpdatesAsync(assetPackId);
+		}
+		
+		// Registers the callback when enumeration starts and unregisters it, then frees the context, when enumeration ends,
+		// whether by a terminal update, cancellation or the caller stopping early.
+		static async IAsyncEnumerable<DownloadStatusUpdate> StatusUpdatesAsync(string? assetPackId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default) {
 			DownloadStatusUpdatesContext context = new DownloadStatusUpdatesContext(assetPackId);
-			int contextSize = Marshal.SizeOf(context);
-			IntPtr contextPointer = Marshal.AllocHGlobal(contextSize);
+			IntPtr contextPointer = Marshal.AllocHGlobal(Marshal.SizeOf(context));
 			Marshal.StructureToPtr(context, contextPointer, false);
 			baw_assetpackmanager_downloadstatusupdates(assetPackId, contextPointer, DownloadStatusUpdatesCallback);
-			while (true) {
-				await context.GetSemaphore().WaitAsync();
-				bool shouldBreak = false;
-				lock (context.GetLockObject()) {
-					context = Marshal.PtrToStructure<DownloadStatusUpdatesContext>(contextPointer);
-					if (context.GetStatusUpdate() is DownloadStatusUpdate statusUpdate) {
-						yield return statusUpdate;
-						if (statusUpdate.IsTerminal) {
-							shouldBreak = true;
-						}
+			try {
+				while (true) {
+					await context.GetSemaphore().WaitAsync(cancellationToken);
+					if (!context.GetUpdates().TryDequeue(out DownloadStatusUpdate statusUpdate)) {
+						continue;
 					}
-					context.ResetSemaphore();
-					Marshal.StructureToPtr(context, contextPointer, true);
+					yield return statusUpdate;
+					if (assetPackId != null && statusUpdate.IsTerminal) {
+						yield break;
+					}
 				}
-				if (shouldBreak) {
-					break;
-				}
+			} finally {
+				baw_assetpackmanager_downloadstatusupdates_end(contextPointer);
+				Marshal.DestroyStructure<DownloadStatusUpdatesContext>(contextPointer);
+				Marshal.FreeHGlobal(contextPointer);
 			}
 		}
 		
@@ -643,25 +622,26 @@ namespace Apple.BackgroundAssets {
 					return; // Filter out status updates for other asset packs
 				}
 			}
-			lock (context.GetLockObject()) {
-				switch (cStatusUpdate.kind) {
-				case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_began:
-					context.SetStatusUpdate(new DownloadStatusUpdate.Began(assetPack));
-					break;
-				case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_paused:
-					context.SetStatusUpdate(new DownloadStatusUpdate.Paused(assetPack));
-					break;
-				case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_downloading:
-					context.SetStatusUpdate(new DownloadStatusUpdate.Downloading(assetPack, cStatusUpdate.payload.progress));
-					break;
-				case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_finished:
-					context.SetStatusUpdate(new DownloadStatusUpdate.Finished(assetPack));
-					break;
-				case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_failed:
-					context.SetStatusUpdate(new DownloadStatusUpdate.Failed(assetPack, new Error(cStatusUpdate.payload.err)));
-					break;
-				}
-				Marshal.StructureToPtr(context, contextPointer, true);
+			DownloadStatusUpdate? statusUpdate = null;
+			switch (cStatusUpdate.kind) {
+			case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_began:
+				statusUpdate = new DownloadStatusUpdate.Began(assetPack);
+				break;
+			case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_paused:
+				statusUpdate = new DownloadStatusUpdate.Paused(assetPack);
+				break;
+			case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_downloading:
+				statusUpdate = new DownloadStatusUpdate.Downloading(assetPack, cStatusUpdate.payload.progress);
+				break;
+			case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_finished:
+				statusUpdate = new DownloadStatusUpdate.Finished(assetPack);
+				break;
+			case baw_assetpackmanager_downloadstatusupdate_kind.baw_assetpackmanager_downloadstatusupdate_kind_failed:
+				statusUpdate = new DownloadStatusUpdate.Failed(assetPack, new Error(cStatusUpdate.payload.err));
+				break;
+			}
+			if (statusUpdate != null) {
+				context.GetUpdates().Enqueue(statusUpdate);
 				context.GetSemaphore().Release();
 			}
 		}

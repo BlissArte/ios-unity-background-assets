@@ -36,7 +36,7 @@ fileprivate final class DownloadStatusUpdatesObserver: Sendable {
 						kind cKind: baw_assetpackmanager_downloadstatusupdate_kind,
 						with cPayload: baw_assetpackmanager_downloadstatusupdate.__Unnamed_union_payload
 					) {
-						for (handler, contextPointerWrapper) in handlers[nil] ?? [] + (handlers[assetPack.id] ?? []) {
+						for (handler, contextPointerWrapper) in (handlers[nil] ?? []) + (handlers[assetPack.id] ?? []) {
 							handler(
 								baw_assetpackmanager_downloadstatusupdate(
 									kind: cKind,
@@ -103,6 +103,22 @@ public func baw_assetpackmanager_downloadstatusupdates(
 	let contextPointerWrapper = DownloadStatusUpdatesObserver.ContextPointerWrapper(contextPointer)
 	DownloadStatusUpdatesObserver.shared.handlers.withLock { (handlers) in
 		handlers[cID.map(String.init(cString:)), default: []].append((handler, contextPointerWrapper))
+	}
+}
+
+@available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
+@c @implementation
+public func baw_assetpackmanager_downloadstatusupdates_end(_ contextPointer: UnsafeMutableRawPointer?) {
+	// Handlers run under the same lock, so none is running or starts for this context once this returns.
+	DownloadStatusUpdatesObserver.shared.handlers.withLock { (handlers) in
+		for key in Array(handlers.keys) {
+			handlers[key]?.removeAll { (_, contextPointerWrapper) in
+				contextPointerWrapper.contextPointer == contextPointer
+			}
+			if handlers[key]?.isEmpty == true {
+				handlers[key] = nil
+			}
+		}
 	}
 }
 
@@ -254,6 +270,7 @@ public func baw_assetpackmanager_assetpack_local_ensure(
 			} else {
 				try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack)
 			}
+			completionHandler?(baw_err(), baw_res_kind_success, contextPointer)
 		} catch {
 			completionHandler?(baw_err(error), baw_res_kind_failure, contextPointer)
 		}
@@ -280,6 +297,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_update(
 	Task {
 		do {
 			try await AssetPackManager.shared.ensureLocalAvailability(of: assetPack, requireLatestVersion: shouldUpdate)
+			completionHandler?(baw_err(), baw_res_kind_success, contextPointer)
 		} catch {
 			completionHandler?(baw_err(error), baw_res_kind_failure, contextPointer)
 		}
@@ -308,6 +326,7 @@ public func baw_assetpackmanager_assetpack_local_ensure_updatev(
 	Task {
 		do {
 			try await AssetPackManager.shared.ensureLocalAvailability(of: assetPacks, requireLatestVersions: shouldUpdate)
+			completionHandler?(baw_err(), baw_res_kind_success, contextPointer)
 		} catch {
 			completionHandler?(baw_err(error), baw_res_kind_failure, contextPointer)
 		}
@@ -378,6 +397,7 @@ public func baw_assetpackmanager_assetpack_remove(
 	Task {
 		do {
 			try await AssetPackManager.shared.remove(assetPackWithID: id)
+			completionHandler?(baw_err(), baw_res_kind_success, contextPointer)
 		} catch {
 			completionHandler?(baw_err(error), baw_res_kind_failure, contextPointer)
 		}
@@ -438,6 +458,7 @@ public func baw_assetpackmanager_lang_reconcile(
 	Task {
 		do {
 			try await AssetPackManager.shared.reconcilePreferredLanguages()
+			completionHandler?(baw_err(), baw_res_kind_success, contextPointer)
 		} catch {
 			completionHandler?(baw_err(error), baw_res_kind_failure, contextPointer)
 		}

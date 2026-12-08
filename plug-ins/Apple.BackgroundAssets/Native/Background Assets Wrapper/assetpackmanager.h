@@ -38,6 +38,8 @@ union baw_assetpackmanager_assetpack_update_res {
 
 void baw_assetpackmanager_downloadstatusupdates(const char *id, void *ctx, void (*cb)(struct baw_assetpackmanager_downloadstatusupdate downloadstatusupdate, void *ctx));
 
+void baw_assetpackmanager_downloadstatusupdates_end(void *ctx);
+
 void baw_assetpackmanager_manifest(void *ctx, void (*cb)(union baw_assetpackmanifest_res res, enum baw_res_kind res_kind, void *ctx));
 
 void baw_assetpackmanager_assetpack_status(struct baw_assetpack assetpack, void *ctx, void (*cb)(union baw_assetpack_status_res res, enum baw_res_kind res_kind, void *ctx));
